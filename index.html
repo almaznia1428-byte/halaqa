@@ -71,7 +71,7 @@ input[type=number]{text-align:center}
 #nav button.on{color:var(--ac);font-weight:600}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);background:#17221c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-.sk{height:96px;border-radius:12px;margin-bottom:12px;background:linear-gradient(90deg,#f1f3ef,#f8f9f7,#f1f3ef);background-size:200% 100%;animation:sh 1.3s infinite}
+.sk{height:96px;border-radius:12px;margin-bottom:12px;background:linear-gradient(90deg,#e7eae4,#f2f4ef,#e7eae4);background-size:200% 100%;animation:sh 1.3s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #app.enter{animation:fi .26s ease both}
@@ -125,23 +125,27 @@ const jsurs=n=>{const[a,b]=jr(n);const o=[];for(let i=0;i<114;i++){if(SP[i]>=a&&
 let date=(()=>{let d=fmt(new Date());while(wd(d)>3)d=addD(d,-1);return d})();
 let db=null,students=[],recs=[],pgs=[],groups=[],lat={},sig={},ld={s:0,r:0,p:0,g:0};
 let tab="today",mk=date.slice(0,7),prof=null,juzOpen=null,pgOpen=null,rep={sid:"",type:"w",per:""};
-let state="",denied=false,slow=false,rq=0,nav=false,pend=false,tt=0;
+let state="",denied=false,slow=false,loadErr=false,dErr=null,rq=0,nav=false,pend=false,tt=0;
 const rid=(d,s)=>d+"_"+s,pid=(s,p,d)=>s+"_"+p+"_"+d;
 const rec=(d,s)=>recs.find(r=>r.id===rid(d,s))||{};
 const ayr=(r,k)=>r[k+"Surah"]&&r[k+"From"]&&r[k+"To"]>=r[k+"From"]?r[k+"To"]-r[k+"From"]+1:0;
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3200)}
+const errCard=(t,d)=>`<div class="msg" style="padding-top:70px"><div style="font-weight:600;color:var(--tx);font-size:17px;margin-bottom:6px">${t}</div><div style="max-width:320px;margin:0 auto">${esc(d||"")}</div><button class="btn" data-a="reload" style="margin:18px auto 0">إعادة تحميل الصفحة</button></div>`;
+function hint(e){const c=e&&e.code||"";if(c==="permission-denied")return"قواعد Firestore تمنع الوصول. افتح Firestore ثم Rules، والصق القواعد، واضغط Publish.";if(c==="unavailable")return"لا يوجد اتصال بالخادم. تأكد من الإنترنت.";return(e&&(e.message||c))||"سبب غير معروف."}
+function fail(err){try{console.error(err)}catch(x){}const a=$("app");a.style.minHeight="";a.innerHTML=errCard("حدث خطأ أثناء عرض الصفحة",String(err&&err.message||err||""))}
 const wr=p=>Promise.resolve(p).catch(()=>toast("تعذّر الحفظ. تأكد من الاتصال بالإنترنت."));
 function RC(sid){const s=students.find(x=>x.id===sid);const el=tab==="today"&&!prof?document.querySelector('[data-c="'+sid+'"]'):null;if(!el||!s){R();return}el.outerHTML=cardHtml(s)}
 function R(n){if(n)nav=true;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
-function draw(){const a=$("app");const ae=document.activeElement;
+function draw(){try{drawI()}catch(err){fail(err)}}
+function drawI(){const a=$("app");const ae=document.activeElement;
  if(!nav&&ae&&a.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=="date"){pend=true;return}
  pend=false;const y=window.scrollY;a.style.minHeight=a.offsetHeight+"px";a.innerHTML=body();a.style.minHeight="";
  if(nav){window.scrollTo(0,0);a.classList.remove("enter");void a.offsetWidth;a.classList.add("enter");nav=false}else window.scrollTo(0,y);
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===tab))}
 function body(){
- if(state==="nodb")return`<div class="msg">تعذّر الاتصال بقاعدة البيانات.<br>تأكد من الإنترنت ثم أعد فتح الصفحة.</div>`;
- if(denied)return`<div class="msg">تعذّر الوصول إلى البيانات.<br>تأكد من أن قواعد Firestore منشورة بشكل صحيح.</div>`;
- if(!(ld.s&&ld.r&&ld.p&&ld.g))return`<div class="sk"></div><div class="sk"></div><div class="sk"></div>`;
+ if(state==="nodb")return errCard("تعذّر الاتصال بقاعدة البيانات","تأكد من الإنترنت، ثم أعد تحميل الصفحة.");
+ if(denied)return errCard("تعذّر الوصول إلى البيانات",hint(dErr));
+ if(!(ld.s&&ld.r&&ld.p&&ld.g))return loadErr?errCard("تعذّر تحميل البيانات","لم يكتمل الاتصال بقاعدة البيانات. تأكد من الإنترنت ومن نشر قواعد Firestore، ثم أعد المحاولة."):`<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="mu" style="text-align:center">جاري تحميل البيانات…</div>`;
  return(slow?`<div class="mu" style="margin-bottom:8px">الاتصال بطيء، قد تتأخر بعض البيانات.</div>`:"")+(prof?vProfile():tab==="today"?vToday():tab==="students"?vStudents():tab==="reports"?vReports():vGroups())}
 function buildLat(){lat={};pgs.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)).forEach(e=>{(lat[e.sid]=lat[e.sid]||{})[e.page]=e})}
 function stats(sid,m){const rs=recs.filter(r=>r.sid===sid&&(!m||r.date.startsWith(m))).sort((a,b)=>a.date<b.date?-1:1);const c={p:0,a:0,e:0};rs.forEach(r=>{if(c[r.status]!==undefined)c[r.status]++});
@@ -297,6 +301,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
  else if(a==="del"){const x=pgs.find(q=>q.id===v);if(x){pgs=pgs.filter(q=>q.id!==v);rm("pages/"+v,x);buildLat();R()}}
  else if(a==="rpt"){rep.sid=v;tab="reports";prof=null;R(true)}
  else if(a==="seed"){if(window._seeded)return;window._seeded=1;NAMES.forEach((n,i)=>wr(db.doc("students/s"+pad(i+1)).set({name:n,group:"",order:i+1,phone:""})));toast("تمت إضافة الطلاب")}
+ else if(a==="reload"){location.reload()}
  else if(a==="addS"){const n=$("ns").value.trim();if(!n){toast("اكتب اسم الطالب");return}const id="s"+Date.now();wr(db.doc("students/"+id).set({name:n,group:"",order:Date.now(),phone:$("np").value.trim()}));$("ns").value="";$("np").value=""}
  else if(a==="addG"){const n=$("ng").value.trim();if(n&&!groups.includes(n)){groups=[...groups,n];wr(db.doc("settings/main").set({groups}));R()}}
  else if(a==="copy"){const ta=document.createElement("textarea");ta.value=window._rt||"";ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}ta.remove();toast(ok?"تم نسخ التقرير":"تعذّر النسخ، حدد النص يدوياً")}});
@@ -322,19 +327,20 @@ try{$("hj").textContent=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{w
 try{if(sessionStorage.getItem("sp"))$("splash").remove()}catch(e){}
 $("enter").onclick=()=>{try{sessionStorage.setItem("sp","1")}catch(e){}const s=$("splash");s.classList.add("out");setTimeout(()=>s.remove(),500)};
 const stb=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(o=>Object.keys(o).sort().reduce((r,k)=>(r[k]=o[k],r),{})));
-function upd(k,l,get,set,after){const first=!ld[k];ld[k]=1;if(stb(l)!==stb(get())){set(l);if(after)after();R()}else if(first)R()}
+function upd(k,l,get,set,after){try{const first=!ld[k];ld[k]=1;loadErr=false;if(stb(l)!==stb(get())){set(l);if(after)after();R()}else if(first)R()}catch(err){fail(err)}}
+if(window.addEventListener){window.addEventListener("error",e=>{if(!$("app").innerHTML.trim())fail(e.error||e.message)});window.addEventListener("unhandledrejection",e=>{if(!$("app").innerHTML.trim())fail(e.reason)})}
 (async()=>{
- R();
- try{firebase.initializeApp(CFG);const raw=firebase.firestore();try{await raw.enablePersistence({synchronizeTabs:true})}catch(e){}
+ draw();
+ try{firebase.initializeApp(CFG);const raw=firebase.firestore();try{raw.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
   const clean=o=>JSON.parse(JSON.stringify(o));
   db={collection:c=>raw.collection(c),doc:p=>{const r=raw.doc(p);return{onSnapshot:(a,b)=>r.onSnapshot(a,b),set:o=>r.set(clean(o)),delete:()=>r.delete()}}}}catch(e){db=null}
  if(!db){state="nodb";R();return}
- setTimeout(()=>{if(!(ld.s&&ld.r&&ld.p&&ld.g)){ld={s:1,r:1,p:1,g:1};slow=true;R()}},10000);
- const er=()=>{denied=true;R()};
+ setTimeout(()=>{if(!(ld.s&&ld.r&&ld.p&&ld.g)&&!denied){loadErr=true;R()}},8000);
+ const er=e=>{dErr=e;denied=true;R()};
  db.collection("students").onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));upd("s",l,()=>students,x=>{students=x},null)},er);
  db.collection("records").onSnapshot(sn=>{upd("r",sn.docs.map(d=>({id:d.id,...d.data()})),()=>recs,x=>{recs=x},null)},er);
  db.collection("pages").onSnapshot(sn=>{upd("p",sn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.del),()=>pgs,x=>{pgs=x},buildLat)},er);
- db.doc("settings/main").onSnapshot(sn=>{const g=sn.exists?(sn.data().groups||[]):[];const first=!ld.g;ld.g=1;if(JSON.stringify(g)!==JSON.stringify(groups)){groups=g;R()}else if(first)R()},er);
+ db.doc("settings/main").onSnapshot(sn=>{try{const g=sn.exists?(sn.data().groups||[]):[];const first=!ld.g;ld.g=1;loadErr=false;if(JSON.stringify(g)!==JSON.stringify(groups)){groups=g;R()}else if(first)R()}catch(err){fail(err)}},er);
 })();
 </script>
 </body>
