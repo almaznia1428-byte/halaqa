@@ -325,7 +325,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(pend)R()},60));
 $("nav").innerHTML=[["today","اليوم","cal"],["students","الطلاب","users"],["groups","المجموعات","grid"],["reports","التقارير","doc"]].map(([k,t,i])=>`<button data-a="tab" data-v="${k}">${ic(i,22)}<span>${t}</span></button>`).join("");
 try{$("hj").textContent=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date())}catch(e){}
 try{if(sessionStorage.getItem("sp"))$("splash").remove()}catch(e){}
-$("enter").onclick=()=>{try{sessionStorage.setItem("sp","1")}catch(e){}const s=$("splash");s.classList.add("out");setTimeout(()=>s.remove(),500)};
+if($("enter"))$("enter").onclick=()=>{try{sessionStorage.setItem("sp","1")}catch(e){}const s=$("splash");s.classList.add("out");setTimeout(()=>s.remove(),500)};
 const stb=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(o=>Object.keys(o).sort().reduce((r,k)=>(r[k]=o[k],r),{})));
 function upd(k,l,get,set,after){try{const first=!ld[k];ld[k]=1;loadErr=false;if(stb(l)!==stb(get())){set(l);if(after)after();R()}else if(first)R()}catch(err){fail(err)}}
 if(window.addEventListener){window.addEventListener("error",e=>{if(!$("app").innerHTML.trim())fail(e.error||e.message)});window.addEventListener("unhandledrejection",e=>{if(!$("app").innerHTML.trim())fail(e.reason)})}
